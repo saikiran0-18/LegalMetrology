@@ -16,6 +16,9 @@ const rulesRoutes = require('./routes/rules');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Trust first proxy (required on Render/cloud hosts so express-rate-limit reads client IP from X-Forwarded-For)
+app.set('trust proxy', 1);
+
 // Security: Helmet HTTP headers (configured to allow serving uploaded images cross-origin)
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }
@@ -113,8 +116,11 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/packsure'
     // Ensure Central & State rules are seeded
     try {
       await seedRules();
+      if (authRoutes.ensureDefaultAccounts) {
+        await authRoutes.ensureDefaultAccounts();
+      }
     } catch (seedErr) {
-      console.warn('Initial rule seeding skipped or failed:', seedErr.message);
+      console.warn('Initial seeding skipped or failed:', seedErr.message);
     }
 
     app.listen(PORT, () => {
